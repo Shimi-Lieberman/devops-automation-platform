@@ -1,151 +1,169 @@
-🚀 Event-Driven Automation Gateway with n8n on Kubernetes
+Kubernetes Auto-Remediation Platform
 
-This project implements a lightweight event-driven API gateway and automation router using n8n deployed on Kubernetes.
-It demonstrates how n8n can be used not only for automation, but as an orchestration and routing control plane for DevOps workflows.
+Event-Driven Self-Healing Infrastructure using Prometheus, Alertmanager, n8n and Kubernetes API
 
-🔹 Architecture Overview
+🚀 Project Overview
 
-Incoming HTTP requests are received through an n8n Webhook endpoint.
-The request payload is evaluated using a Switch node, routing the event dynamically into different execution paths.
+This project demonstrates a production-grade auto-remediation pipeline for Kubernetes workloads.
 
-Each route returns a structured HTTP response using a Respond to Webhook node.
+The system automatically:
 
-Client
-  |
-  | HTTP POST
-  v
-Webhook (n8n)
-  |
-  v
-Switch (Rules on body.event)
-  |
-  |--> Route 0 → Respond to Webhook (hello-prod)
-  |--> Route 1 → Respond to Webhook (deploy)
-  |--> Route 2 → Respond to Webhook (incident)
+Detects failures using Prometheus alerts
 
-🔹 Event Routing Logic
+Routes incidents through Alertmanager webhooks
 
-Routing is based on:
+Orchestrates decisions using n8n workflows
+
+Executes remediation actions via Kubernetes API with RBAC
+
+Verifies recovery automatically
+
+No humans in the loop — only controlled automation.
+
+🧠 Architecture
+Prometheus
+   ↓
+Alertmanager
+   ↓ (Webhook JSON)
+n8n Workflow Engine
+   ↓ (RBAC ServiceAccount)
+Kubernetes API
+   ↓
+Pod / Deployment Recovery
+
+
+Closed loop:
+
+Detect → Decide → Act → Verify
+
+🔍 Monitoring
+
+Prometheus monitors Kubernetes workloads using kube-state-metrics and node-exporter.
+
+Example alert rule:
+
+alert: N8nPodDown
+expr: kube_pod_status_ready{namespace="automation", pod=~"n8n.*", condition="true"} == 0
+for: 1m
+labels:
+  severity: critical
+  service: n8n
+
+📣 Alert Routing
+
+Alertmanager forwards alerts to n8n via Webhook:
+
+webhook_configs:
+- url: http://n8n.local/webhook-test/hello
+
+⚙️ n8n Auto-Remediation Logic
+
+The n8n workflow:
+
+Receives Alertmanager JSON
+
+Switch node routes by event field
+
+Incident branch triggers remediation logic
+
+Uses Kubernetes API via ServiceAccount + RBAC
+
+Sends response back to Alertmanager
+
+Example routing expression:
 
 {{$json.body.event}}
 
-Event Value	Route
-hello-prod	Production greeting
-deploy	Deployment trigger
-incident	Incident handling
-🔹 Example Request
-curl -X POST http://localhost:5678/webhook/hello \
-  -H "Content-Type: application/json" \
-  -d '{"service":"prod","event":"deploy"}'
+🔐 Kubernetes RBAC
 
-🔹 Example Response
-{
-  "route": "deploy",
-  "status": "ok"
-}
+A dedicated ServiceAccount is used:
 
-🔹 Features
+system:serviceaccount:automation:n8n-remediator
 
-Event-driven webhook routing
 
-Rule-based branching
+Permissions:
 
-Multi-path execution handling
+get pods
 
-Structured synchronous API responses
+delete pods
 
-Kubernetes-hosted automation
+patch deployments
 
-No backend code required
+Verified with:
 
-Production-style API behavior
+kubectl auth can-i delete pods \
+  --as=system:serviceaccount:automation:n8n-remediator
 
-Extensible orchestration layer
+🔁 Auto-Remediation Flow
 
-🔹 Why This Project Matters
+When an n8n pod becomes unready:
 
-This project transforms n8n into:
+Prometheus fires alert
 
-Event Router
+Alertmanager sends webhook
 
-Lightweight API Gateway
+n8n receives incident
 
-Automation Orchestrator
+Kubernetes API deletes / patches pod
 
-DevOps Control Plane
+Deployment recreates pod
 
-It can integrate with:
+System recovers automatically
 
-CI/CD pipelines
+📊 Result
 
-Incident management systems
+✔ Fully automated self-healing pipeline
+✔ Zero manual intervention
+✔ RBAC-secured remediation
+✔ Event-driven architecture
+✔ Cloud-native DevOps design
 
-Monitoring alerts
+📌 Why This Matters
 
-ChatOps
+This project demonstrates:
 
-Infrastructure automation
+Production Kubernetes monitoring
 
-Custom backend services
+Prometheus alert engineering
 
-🔹 Technology Stack
+Alertmanager routing
+
+Event-driven automation
+
+RBAC-secured API control
+
+Auto-remediation design patterns
+
+DevOps reliability engineering mindset
+
+🛠 Tech Stack
+
+Kubernetes (Minikube)
+
+Prometheus + Alertmanager
+
+Grafana
 
 n8n
 
-Kubernetes
+Helm
 
-Ingress / Port-forward access
+RBAC
 
-JSON Webhooks
+Ingress NGINX
 
-Event-Driven Architecture
-
-🔹 Deployment Notes
-
-n8n is deployed inside Kubernetes and exposed using:
-
-kubectl port-forward svc/n8n 5678:5678 -n automation
-
-
-Webhook test endpoint:
-
-http://localhost:5678/webhook-test/hello
-
-
-Production endpoint:
-
-http://localhost:5678/webhook/hello
-
-🔹 Use Cases
-
-DevOps event routing
-
-CI/CD triggers
-
-Incident automation
-
-API orchestration
-
-Automation gateway
-
-Control plane for distributed systems
-
-🔹 Roadmap
-
-Jenkins / GitHub Actions integration
-
-ArgoCD deployment triggers
-
-Alertmanager webhook integration
+🧭 Next Steps
 
 Slack / Teams notifications
 
-Audit logging
+Incident severity routing
 
-Authenticated webhook access
+Stateful remediation playbooks
 
-Terraform automation
+Rollback logic
 
-🔹 Author
+SLO-based automation
 
-Built as part of a DevOps automation portfolio project by Shimi Lieberman.
+GitOps integration
+
+
